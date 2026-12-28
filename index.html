@@ -1,0 +1,2576 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>モグラたたき！</title>
+<style>
+  :root {
+    --grass-light: #7ed957;
+    --grass-mid: #5bb83c;
+    --grass-dark: #3f9128;
+    --soil-rim: #8b5a2b;
+    --ui-brown: #5c3a21;
+    --ui-cream: #fff8e7;
+    --ui-yellow: #ffd93d;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 100dvh;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif;
+    background-color: var(--grass-mid);
+    color: var(--ui-brown);
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 100dvh;
+    max-width: 480px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 18% 22%, rgba(255,255,255,0.22) 0%, transparent 25%),
+      radial-gradient(circle at 82% 15%, rgba(255,255,255,0.18) 0%, transparent 22%),
+      linear-gradient(180deg, #88e05c 0%, #64c241 48%, #479e2c 100%);
+    box-shadow: 0 0 30px rgba(0,0,0,0.25);
+  }
+
+  .meadow-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .shake {
+    animation: screenShake 0.18s ease-in-out;
+  }
+  @keyframes screenShake {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(-6px, 4px); }
+    50% { transform: translate(6px, -4px); }
+    75% { transform: translate(-4px, -2px); }
+    100% { transform: translate(0, 0); }
+  }
+
+  .screen {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .hidden {
+    display: none !important;
+    pointer-events: none !important;
+  }
+
+  .account-bar {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 18px);
+    left: calc(env(safe-area-inset-left, 0px) + 14px);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 60%;
+  }
+
+  .pill-btn {
+    padding: 7px 11px;
+    border-radius: 999px;
+    border: 2.5px solid var(--ui-brown);
+    background: rgba(255, 248, 231, 0.95);
+    color: var(--ui-brown);
+    font-size: 0.76rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(92, 58, 33, 0.3);
+    white-space: nowrap;
+  }
+  .pill-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 rgba(92, 58, 33, 0.3);
+  }
+  .pill-btn.google {
+    background: #fff;
+  }
+
+  .user-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 248, 231, 0.95);
+    border: 2.5px solid var(--ui-brown);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 0.74rem;
+    font-weight: 900;
+    color: var(--ui-brown);
+    max-width: 100%;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(92, 58, 33, 0.3);
+  }
+  .user-chip-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 118px;
+  }
+
+  .admin-btn {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 18px);
+    right: calc(env(safe-area-inset-right, 0px) + 14px);
+    z-index: 20;
+    padding: 8px 13px;
+    border-radius: 999px;
+    border: 3px solid var(--ui-brown);
+    background: linear-gradient(180deg, #ffe566 0%, var(--ui-yellow) 100%);
+    color: var(--ui-brown);
+    font-size: 0.82rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(92, 58, 33, 0.35);
+  }
+  .admin-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 rgba(92, 58, 33, 0.35);
+  }
+
+  #title-screen {
+    justify-content: space-between;
+    padding: calc(env(safe-area-inset-top, 0px) + 56px) 18px calc(env(safe-area-inset-bottom, 0px) + 26px);
+  }
+
+  .title-badge {
+    text-align: center;
+    margin-top: 2px;
+  }
+
+  .game-title {
+    margin: 0;
+    font-size: clamp(2.35rem, 11vw, 3.15rem);
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 0.04em;
+    -webkit-text-stroke: 2.5px var(--ui-brown);
+    text-shadow: 0 5px 0 var(--ui-brown), 0 8px 14px rgba(0,0,0,0.22);
+    line-height: 1.15;
+  }
+
+  .title-mole-preview {
+    position: relative;
+    width: 132px;
+    height: 110px;
+    flex: 0 0 auto;
+    margin: 2px auto;
+    pointer-events: none;
+  }
+
+  .legend-card {
+    width: 100%;
+    max-width: 356px;
+    background: rgba(255, 248, 231, 0.94);
+    border: 3px solid var(--ui-brown);
+    border-radius: 20px;
+    padding: 11px 14px;
+    box-shadow: 0 5px 0 rgba(92, 58, 33, 0.28);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 8px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: var(--ui-brown);
+  }
+
+  .legend-item.legend-wide {
+    grid-column: 1 / -1;
+    justify-content: center;
+    background: #fff0d6;
+    border: 2px solid #e09f3e;
+    border-radius: 12px;
+    padding: 5px 10px;
+    position: relative;
+    z-index: 6;
+  }
+
+  .legend-icon {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .legend-text small {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    opacity: 0.9;
+  }
+  .pt-plus { color: #2b8a1d; }
+  .pt-gold { color: #c78b00; }
+  .pt-minus { color: #7a3db8; }
+  .pt-death { color: #d62828; }
+  .pt-multi { color: #d94e00; }
+
+  .best-pill {
+    background: rgba(92, 58, 33, 0.85);
+    color: var(--ui-yellow);
+    font-weight: 800;
+    font-size: 0.95rem;
+    padding: 6px 18px;
+    border-radius: 999px;
+    border: 2px solid #fff;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.2);
+  }
+
+  .title-sub-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    max-width: 280px;
+  }
+
+  .btn-sub {
+    flex: 1;
+    padding: 10px 10px;
+    font-size: 0.9rem;
+    font-weight: 900;
+    color: var(--ui-brown);
+    background: rgba(255, 248, 231, 0.96);
+    border: 3px solid var(--ui-brown);
+    border-radius: 999px;
+    box-shadow: 0 4px 0 rgba(92, 58, 33, 0.38);
+    cursor: pointer;
+  }
+  .btn-sub:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 rgba(92, 58, 33, 0.38);
+  }
+
+  .btn-primary {
+    width: 100%;
+    max-width: 280px;
+    padding: 16px 24px;
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: var(--ui-brown);
+    background: linear-gradient(180deg, #ffe566 0%, var(--ui-yellow) 100%);
+    border: 4px solid var(--ui-brown);
+    border-radius: 999px;
+    box-shadow: 0 6px 0 var(--ui-brown), 0 10px 18px rgba(0,0,0,0.22);
+    cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+  .btn-primary:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 var(--ui-brown), 0 4px 8px rgba(0,0,0,0.2);
+  }
+
+  .btn-secondary {
+    width: 100%;
+    max-width: 280px;
+    padding: 13px 20px;
+    font-size: 1.08rem;
+    font-weight: 900;
+    color: var(--ui-brown);
+    background: linear-gradient(180deg, #ffffff 0%, #f5ebd6 100%);
+    border: 3px solid var(--ui-brown);
+    border-radius: 999px;
+    box-shadow: 0 5px 0 rgba(92, 58, 33, 0.45), 0 8px 14px rgba(0,0,0,0.16);
+    cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+  .btn-secondary:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 rgba(92, 58, 33, 0.45), 0 4px 8px rgba(0,0,0,0.14);
+  }
+
+  .result-actions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  #game-screen {
+    justify-content: flex-start;
+    padding: calc(env(safe-area-inset-top, 0px) + 14px) 14px calc(env(safe-area-inset-bottom, 0px) + 20px);
+  }
+
+  .hud {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 10px;
+    z-index: 5;
+  }
+
+  .hud-box {
+    background: rgba(255, 248, 231, 0.94);
+    border: 3px solid var(--ui-brown);
+    border-radius: 16px;
+    padding: 6px 12px;
+    box-shadow: 0 4px 0 rgba(92, 58, 33, 0.28);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+  }
+  .hud-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #8b5a2b;
+  }
+  .hud-value {
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: var(--ui-brown);
+    font-variant-numeric: tabular-nums;
+  }
+  .hud-value.urgent {
+    color: #d62828;
+    animation: pulseText 0.45s infinite alternate;
+  }
+  @keyframes pulseText {
+    from { transform: scale(1); }
+    to { transform: scale(1.12); }
+  }
+
+  .board-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .board {
+    width: 100%;
+    max-width: 390px;
+    height: 100%;
+    max-height: 450px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 12px 10px;
+    padding: 8px 4px;
+  }
+
+  .hole {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    overflow: hidden;
+    border-radius: 16px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .hole-back {
+    position: absolute;
+    bottom: 12%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 88%;
+    height: 38%;
+    background: radial-gradient(ellipse at center, #1d0f07 0%, #3a2112 72%, #59351e 100%);
+    border-radius: 50%;
+    z-index: 1;
+    box-shadow: inset 0 6px 10px rgba(0,0,0,0.65);
+  }
+
+  .warn-ring {
+    position: absolute;
+    bottom: 12%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 88%;
+    height: 38%;
+    border-radius: 50%;
+    border: 4px solid #ff3b3b;
+    background: rgba(255, 40, 40, 0.25);
+    z-index: 2;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .hole.warning .warn-ring {
+    animation: warnPulse 0.18s ease-in-out infinite alternate;
+  }
+  @keyframes warnPulse {
+    from { opacity: 0.35; transform: translateX(-50%) scale(0.92); }
+    to { opacity: 1; transform: translateX(-50%) scale(1.08); }
+  }
+
+  .mole-mask {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 24%;
+    height: 76%;
+    overflow: hidden;
+    z-index: 3;
+    pointer-events: none;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .mole {
+    width: 84%;
+    height: 96%;
+    transform: translateY(108%);
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-origin: bottom center;
+  }
+  .hole.up .mole {
+    transform: translateY(6%);
+  }
+  .hole.whacked .mole {
+    transform: translateY(30%) scale(1.14, 0.65);
+    transition: transform 0.08s ease-out;
+  }
+
+  .multi-hit {
+    animation: multiBounce 0.16s ease-out;
+  }
+  @keyframes multiBounce {
+    0% { transform: scale(1, 1); filter: brightness(1.9); }
+    35% { transform: scale(1.12, 0.86) rotate(-4deg); filter: brightness(1.6); }
+    70% { transform: scale(0.96, 1.04) rotate(3deg); filter: brightness(1.2); }
+    100% { transform: scale(1, 1); filter: brightness(1); }
+  }
+
+  .hole-front {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    height: 44%;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  .popup {
+    position: absolute;
+    z-index: 12;
+    font-size: 1.45rem;
+    font-weight: 900;
+    pointer-events: none;
+    -webkit-text-stroke: 2px #fff;
+    paint-order: stroke fill;
+    text-shadow: 0 3px 6px rgba(0,0,0,0.28);
+    animation: popFloat 0.65s ease-out forwards;
+    white-space: nowrap;
+  }
+  @keyframes popFloat {
+    0% { transform: translate(-50%, 0) scale(0.7); opacity: 1; }
+    30% { transform: translate(-50%, -22px) scale(1.18); opacity: 1; }
+    100% { transform: translate(-50%, -56px) scale(0.95); opacity: 0; }
+  }
+
+  #fx-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .result-card {
+    width: 100%;
+    max-width: 340px;
+    background: var(--ui-cream);
+    border: 4px solid var(--ui-brown);
+    border-radius: 26px;
+    padding: 22px 20px;
+    text-align: center;
+    box-shadow: 0 8px 0 rgba(92, 58, 33, 0.35), 0 14px 24px rgba(0,0,0,0.25);
+    margin-bottom: 18px;
+  }
+  .result-reason {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 900;
+    margin-bottom: 8px;
+    color: #fff;
+    background: #3f9128;
+  }
+  .result-reason.death {
+    background: #d62828;
+  }
+  .result-title {
+    margin: 0 0 14px;
+    font-size: 1.9rem;
+    font-weight: 900;
+    color: var(--ui-brown);
+  }
+  .result-score-box {
+    background: #fff;
+    border: 3px dashed #c8a27a;
+    border-radius: 18px;
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+  .result-score-label {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #8b5a2b;
+  }
+  .result-score-val {
+    font-size: 2.8rem;
+    font-weight: 900;
+    color: var(--ui-brown);
+    line-height: 1.1;
+  }
+  .result-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .stat-pill {
+    background: #f2e4cc;
+    border-radius: 14px;
+    padding: 8px 6px;
+    font-weight: 800;
+  }
+  .stat-pill small {
+    display: block;
+    font-size: 0.72rem;
+    color: #7d5330;
+  }
+  .stat-pill span {
+    font-size: 1.25rem;
+    color: var(--ui-brown);
+  }
+  .new-record {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    font-weight: 900;
+    color: #d48800;
+    animation: pulseText 0.5s infinite alternate;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(26, 17, 9, 0.62);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 390px;
+    max-height: 88dvh;
+    overflow-y: auto;
+    background: var(--ui-cream);
+    border: 4px solid var(--ui-brown);
+    border-radius: 24px;
+    padding: 18px 16px 20px;
+    box-shadow: 0 10px 0 rgba(92, 58, 33, 0.45), 0 18px 30px rgba(0,0,0,0.35);
+    color: var(--ui-brown);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .modal-title {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 900;
+  }
+  .modal-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 2.5px solid var(--ui-brown);
+    background: #fff;
+    color: var(--ui-brown);
+    font-size: 1.1rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .field-label {
+    display: block;
+    font-size: 0.92rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+  .input-text {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 2.5px solid var(--ui-brown);
+    background: #fff;
+    color: var(--ui-brown);
+    font-size: 1rem;
+    font-weight: 800;
+    user-select: text;
+    -webkit-user-select: text;
+    margin-bottom: 12px;
+  }
+  .admin-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .admin-field {
+    background: #fff;
+    border: 2px solid #d6be9c;
+    border-radius: 12px;
+    padding: 8px 10px;
+  }
+  .admin-field label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 900;
+    margin-bottom: 4px;
+  }
+  .admin-field input {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 2px solid var(--ui-brown);
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--ui-brown);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .stepper-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: #fff;
+    border: 2px solid #d6be9c;
+    border-radius: 12px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+  }
+  .stepper-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 2.5px solid var(--ui-brown);
+    background: var(--ui-yellow);
+    color: var(--ui-brown);
+    font-size: 1.3rem;
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stepper-btn:active {
+    transform: translateY(2px);
+  }
+  .stepper-value {
+    min-width: 44px;
+    text-align: center;
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: var(--ui-brown);
+    font-variant-numeric: tabular-nums;
+  }
+  .modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .btn-mini {
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 2.5px solid var(--ui-brown);
+    background: var(--ui-yellow);
+    color: var(--ui-brown);
+    font-size: 0.9rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .btn-mini.soft {
+    background: #f2e4cc;
+  }
+  .toast-msg {
+    position: fixed;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+    transform: translateX(-50%);
+    z-index: 60;
+    pointer-events: none;
+    background: var(--ui-brown);
+    color: #fff;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 900;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+
+  .tab-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    padding: 8px 6px;
+    border-radius: 12px;
+    border: 2.5px solid var(--ui-brown);
+    background: #f2e4cc;
+    color: var(--ui-brown);
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--ui-yellow);
+  }
+  .rank-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 46dvh;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .rank-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff;
+    border: 2px solid #d6be9c;
+    border-radius: 12px;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .rank-item.me {
+    background: #fff5cc;
+    border-color: #e09f3e;
+  }
+  .rank-pos {
+    min-width: 28px;
+    font-size: 0.9rem;
+    font-weight: 900;
+    text-align: center;
+  }
+  .rank-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .rank-name {
+    font-size: 0.88rem;
+    font-weight: 900;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rank-code {
+    font-size: 0.7rem;
+    color: #8b5a2b;
+    font-weight: 700;
+  }
+  .rank-score {
+    font-size: 1rem;
+    font-weight: 900;
+    color: #2b8a1d;
+    white-space: nowrap;
+  }
+  .empty-note {
+    text-align: center;
+    padding: 18px 10px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: #8b5a2b;
+    background: #fff;
+    border: 2px dashed #d6be9c;
+    border-radius: 12px;
+  }
+  .friend-code-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #fff;
+    border: 2.5px solid var(--ui-brown);
+    border-radius: 12px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+  }
+  .friend-code-val {
+    font-size: 1.05rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: var(--ui-brown);
+  }
+  .inline-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .inline-row .input-text {
+    margin-bottom: 0;
+    flex: 1;
+    padding: 8px 10px;
+  }
+  .btn-danger-sm {
+    padding: 5px 9px;
+    border-radius: 8px;
+    border: 2px solid #b81d24;
+    background: #ffe5e5;
+    color: #b81d24;
+    font-size: 0.74rem;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Meadow background SVG -->
+  <svg class="meadow-bg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path d="M-20,160 Q100,115 220,155 T420,130 L420,820 L-20,820 Z" fill="#6fd14b" opacity="0.55"/>
+    <path d="M-20,380 Q130,330 260,375 T420,340 L420,820 L-20,820 Z" fill="#54b336" opacity="0.45"/>
+    <path d="M-20,620 Q110,575 240,615 T420,585 L420,820 L-20,820 Z" fill="#3f9128" opacity="0.45"/>
+    <g stroke="#2d721c" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.6">
+      <path d="M40,95 Q36,78 28,74 M42,95 Q44,75 50,70 M44,95 Q52,82 58,80"/>
+      <path d="M335,120 Q330,104 322,99 M337,120 Q340,100 347,96"/>
+      <path d="M55,280 Q50,264 42,260 M57,280 Q61,260 67,256"/>
+      <path d="M348,470 Q344,454 336,449 M350,470 Q355,452 362,448"/>
+      <path d="M42,720 Q37,702 30,697 M44,720 Q48,700 54,696"/>
+      <path d="M352,750 Q346,734 338,730 M354,750 Q358,732 365,728"/>
+    </g>
+    <g transform="translate(65,155)">
+      <circle cx="0" cy="-7" r="5" fill="#fff"/><circle cx="6.5" cy="-2" r="5" fill="#fff"/>
+      <circle cx="4" cy="6" r="5" fill="#fff"/><circle cx="-4" cy="6" r="5" fill="#fff"/>
+      <circle cx="-6.5" cy="-2" r="5" fill="#fff"/><circle cx="0" cy="0" r="4.5" fill="#ffd93d"/>
+    </g>
+    <g transform="translate(345,235) scale(0.85)">
+      <circle cx="0" cy="-7" r="5" fill="#fff8d6"/><circle cx="6.5" cy="-2" r="5" fill="#fff8d6"/>
+      <circle cx="4" cy="6" r="5" fill="#fff8d6"/><circle cx="-4" cy="6" r="5" fill="#fff8d6"/>
+      <circle cx="-6.5" cy="-2" r="5" fill="#fff8d6"/><circle cx="0" cy="0" r="4.5" fill="#ff9f1c"/>
+    </g>
+    <g transform="translate(320,690) scale(0.95)">
+      <circle cx="0" cy="-7" r="5" fill="#fff"/><circle cx="6.5" cy="-2" r="5" fill="#fff"/>
+      <circle cx="4" cy="6" r="5" fill="#fff"/><circle cx="-4" cy="6" r="5" fill="#fff"/>
+      <circle cx="-6.5" cy="-2" r="5" fill="#fff"/><circle cx="0" cy="0" r="4.5" fill="#ffd93d"/>
+    </g>
+  </svg>
+
+  <!-- Title-only safe-area account bar -->
+  <div id="account-bar" class="account-bar">
+    <button id="google-login-btn" class="pill-btn google" type="button">Googleログイン</button>
+    <button id="user-chip-btn" class="user-chip" type="button" aria-label="ユーザネーム設定">
+      <span>●</span>
+      <span id="user-chip-name" class="user-chip-name">ゲスト</span>
+    </button>
+  </div>
+
+  <!-- Title-only safe-area admin panel button (restricted to HEOU823E / takenoko8735@gmail.com) -->
+  <button id="admin-panel-btn" class="admin-btn hidden" type="button" aria-label="adminパネル">adminパネル</button>
+
+  <!-- Particle canvas -->
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Title screen -->
+  <section id="title-screen" class="screen">
+    <div class="title-badge">
+      <h1 class="game-title">モグラたたき！</h1>
+    </div>
+
+    <div class="title-mole-preview" id="title-preview"></div>
+
+    <div class="legend-card">
+      <div class="legend-item">
+        <div class="legend-icon" id="leg-normal"></div>
+        <div class="legend-text">通常モグラ<small class="pt-plus">+10点</small></div>
+      </div>
+      <div class="legend-item">
+        <div class="legend-icon" id="leg-gold"></div>
+        <div class="legend-text">ゴールデン<small class="pt-gold">+50点（レア）</small></div>
+      </div>
+      <div class="legend-item">
+        <div class="legend-icon" id="leg-minus"></div>
+        <div class="legend-text">マイナス<small class="pt-minus">-20点</small></div>
+      </div>
+      <div class="legend-item">
+        <div class="legend-icon" id="leg-death"></div>
+        <div class="legend-text">デスモグラ<small class="pt-death">即ゲームオーバー</small></div>
+      </div>
+      <div class="legend-item legend-wide" id="leg-multi-trigger">
+        <div class="legend-icon" id="leg-multi"></div>
+        <div class="legend-text">連打モグラ（ヘルメット）<small class="pt-multi">3〜5回タップで +100点！</small></div>
+      </div>
+    </div>
+
+    <div class="best-pill">ベストスコア：<span id="title-best">0</span> 点</div>
+
+    <div class="title-sub-actions">
+      <button id="ranking-btn" class="btn-sub" type="button">ランキング</button>
+      <button id="friend-btn" class="btn-sub" type="button">フレンド</button>
+    </div>
+
+    <button id="start-btn" class="btn-primary" type="button">スタート！</button>
+  </section>
+
+  <!-- Gameplay screen -->
+  <section id="game-screen" class="screen hidden">
+    <div class="hud">
+      <div class="hud-box">
+        <span class="hud-label">スコア</span>
+        <span class="hud-value" id="hud-score">0</span>
+      </div>
+      <div class="hud-box">
+        <span class="hud-label">のこり時間</span>
+        <span class="hud-value" id="hud-time">30</span>
+      </div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+    </div>
+  </section>
+
+  <!-- Result screen -->
+  <section id="result-screen" class="screen hidden">
+    <div class="result-card">
+      <div id="result-reason" class="result-reason">タイムアップ！</div>
+      <h2 class="result-title">おしまい！</h2>
+      <div class="result-score-box">
+        <div class="result-score-label">今回のスコア</div>
+        <div class="result-score-val" id="res-score">0</div>
+      </div>
+      <div class="result-stats">
+        <div class="stat-pill">
+          <small>ベストスコア</small>
+          <span id="res-best">0</span>
+        </div>
+        <div class="stat-pill">
+          <small>叩いた数</small>
+          <span id="res-hits">0</span>
+        </div>
+      </div>
+      <div id="new-record" class="new-record hidden">★ ベストスコアこうしん！ ★</div>
+    </div>
+
+    <div class="result-actions">
+      <button id="retry-btn" class="btn-primary" type="button">もういちど遊ぶ！</button>
+      <button id="back-title-btn" class="btn-secondary" type="button">タイトルへ戻る</button>
+    </div>
+  </section>
+
+  <div id="toast" class="toast-msg hidden"></div>
+
+  <!-- Admin panel modal -->
+  <div id="admin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="admin-modal-title" class="modal-title">adminパネル</h2>
+        <button id="close-admin-btn" class="modal-close" type="button" aria-label="閉じる">✕</button>
+      </div>
+
+      <div class="admin-grid">
+        <div class="admin-field">
+          <label for="admin-highscore">ハイスコア</label>
+          <input id="admin-highscore" type="number" min="0" max="999999" step="10">
+        </div>
+        <div class="admin-field">
+          <label for="admin-duration">制限時間（秒）</label>
+          <input id="admin-duration" type="number" min="10" max="120" step="1">
+        </div>
+      </div>
+
+      <label class="field-label">同時に出てくる穴の数（1〜9）</label>
+      <div class="stepper-row">
+        <button id="admin-spawn-minus" class="stepper-btn" type="button" aria-label="同時出現数を減らす">-</button>
+        <span id="admin-spawn-count" class="stepper-value">2</span>
+        <button id="admin-spawn-plus" class="stepper-btn" type="button" aria-label="同時出現数を増やす">+</button>
+      </div>
+
+      <label class="field-label">モグラ出現重み（0以上で指定）</label>
+      <div class="admin-grid">
+        <div class="admin-field">
+          <label for="admin-w-normal">通常モグラ</label>
+          <input id="admin-w-normal" type="number" min="0" max="100" step="1">
+        </div>
+        <div class="admin-field">
+          <label for="admin-w-gold">ゴールデン</label>
+          <input id="admin-w-gold" type="number" min="0" max="100" step="1">
+        </div>
+        <div class="admin-field">
+          <label for="admin-w-minus">マイナス</label>
+          <input id="admin-w-minus" type="number" min="0" max="100" step="1">
+        </div>
+        <div class="admin-field">
+          <label for="admin-w-death">デスモグラ</label>
+          <input id="admin-w-death" type="number" min="0" max="100" step="1">
+        </div>
+        <div class="admin-field" style="grid-column: 1 / -1;">
+          <label for="admin-w-multi">連打モグラ（ヘルメット）</label>
+          <input id="admin-w-multi" type="number" min="0" max="100" step="1">
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="save-admin-btn" class="btn-mini" type="button">設定を保存</button>
+        <button id="reset-admin-btn" class="btn-mini soft" type="button">初期値に戻す</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile / Username modal -->
+  <div id="profile-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="profile-modal-title" class="modal-title">ユーザネーム設定</h2>
+        <button id="close-profile-btn" class="modal-close" type="button" aria-label="閉じる">✕</button>
+      </div>
+      <label class="field-label" for="profile-name-input">ユーザネーム</label>
+      <input id="profile-name-input" class="input-text" type="text" maxlength="16" placeholder="なまえを入力">
+      <div id="profile-code-section" class="hidden">
+        <label class="field-label">あなたのフレンドコード</label>
+        <div class="friend-code-box">
+          <span id="profile-friend-code" class="friend-code-val">--------</span>
+          <button id="copy-profile-code-btn" class="btn-mini" type="button" style="padding:6px 10px;font-size:0.78rem;">コピー</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="save-profile-btn" class="btn-mini" type="button">名前を保存</button>
+        <button id="logout-btn" class="btn-mini soft hidden" type="button">サインアウト</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ranking & Friends modal -->
+  <div id="ranking-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ranking-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="ranking-modal-title" class="modal-title">ランキング / フレンド</h2>
+        <button id="close-ranking-btn" class="modal-close" type="button" aria-label="閉じる">✕</button>
+      </div>
+      <div class="tab-row">
+        <button id="tab-global" class="tab-btn active" type="button">全体TOP20</button>
+        <button id="tab-friends-rank" class="tab-btn" type="button">フレンド内</button>
+        <button id="tab-friends-manage" class="tab-btn" type="button">フレンド管理</button>
+      </div>
+
+      <div id="panel-global">
+        <div id="global-rank-list" class="rank-list"></div>
+      </div>
+
+      <div id="panel-friends-rank" class="hidden">
+        <div id="friend-rank-list" class="rank-list"></div>
+      </div>
+
+      <div id="panel-friends-manage" class="hidden">
+        <div id="friend-login-prompt" class="empty-note">フレンド機能を使うにはタイトル画面からGoogleログインしてください。</div>
+        <div id="friend-manage-body" class="hidden">
+          <label class="field-label">あなたのフレンドコード</label>
+          <div class="friend-code-box">
+            <span id="my-friend-code" class="friend-code-val">--------</span>
+            <button id="copy-my-code-btn" class="btn-mini" type="button" style="padding:6px 10px;font-size:0.78rem;">コピー</button>
+          </div>
+          <label class="field-label" for="add-friend-input">相手のコードで追加</label>
+          <div class="inline-row">
+            <input id="add-friend-input" class="input-text" type="text" maxlength="12" placeholder="8文字のコード">
+            <button id="add-friend-btn" class="btn-mini" type="button" style="white-space:nowrap;">追加</button>
+          </div>
+          <label class="field-label">フレンド一覧</label>
+          <div id="friend-list" class="rank-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 1) Synchronous Core Game + UI Script (100% independent of Firebase/CDN) -->
+<script>
+(() => {
+  const BEST_KEY = 'mogura_tataki_meadow_best_v1';
+  const USERNAME_KEY = 'mogura_tataki_username_v1';
+  const ADMIN_CONFIG_KEY = 'mogura_tataki_admin_config_v1';
+  const RANKINGS_CACHE_KEY = 'mogura_tataki_rankings_cache_v1';
+
+  // Admin access hooks (restricted to HEOU823E / takenoko8735@gmail.com)
+  const ADMIN_ALLOWED_UID = '';
+  const ADMIN_ALLOWED_FRIEND_CODE = 'HEOU823E';
+  const ADMIN_ALLOWED_EMAIL = 'takenoko8735@gmail.com';
+
+  const DEFAULT_CONFIG = {
+    duration: 30,
+    spawnCount: 2,
+    weights: {
+      normal: 49,
+      gold: 11,
+      minus: 13,
+      death: 13,
+      multi: 14
+    }
+  };
+
+  // Safe localStorage wrapper with in-memory fallback
+  const memoryStorage = new Map();
+  function safeStorageGet(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (_) {
+      return memoryStorage.has(key) ? memoryStorage.get(key) : null;
+    }
+  }
+  function safeStorageSet(key, value) {
+    try {
+      window.localStorage.setItem(key, String(value));
+    } catch (_) {
+      memoryStorage.set(key, String(value));
+    }
+  }
+
+  function getLocalUsername() {
+    const raw = (safeStorageGet(USERNAME_KEY) || '').trim();
+    return raw ? raw.slice(0, 16) : 'ゲスト';
+  }
+  function setLocalUsername(name) {
+    const clean = String(name || '').trim().slice(0, 16) || 'ゲスト';
+    safeStorageSet(USERNAME_KEY, clean);
+    return clean;
+  }
+
+  function loadAdminConfig() {
+    try {
+      const raw = safeStorageGet(ADMIN_CONFIG_KEY);
+      if (!raw) {
+        return { duration: DEFAULT_CONFIG.duration, spawnCount: DEFAULT_CONFIG.spawnCount, weights: { ...DEFAULT_CONFIG.weights } };
+      }
+      const parsed = JSON.parse(raw);
+      const duration = Math.min(120, Math.max(10, parseInt(parsed.duration, 10) || DEFAULT_CONFIG.duration));
+      const spawnCount = Math.min(9, Math.max(1, parseInt(parsed.spawnCount, 10) || DEFAULT_CONFIG.spawnCount));
+      const w = parsed.weights || {};
+      const weights = {
+        normal: Math.max(0, Number(w.normal ?? DEFAULT_CONFIG.weights.normal)),
+        gold: Math.max(0, Number(w.gold ?? DEFAULT_CONFIG.weights.gold)),
+        minus: Math.max(0, Number(w.minus ?? DEFAULT_CONFIG.weights.minus)),
+        death: Math.max(0, Number(w.death ?? DEFAULT_CONFIG.weights.death)),
+        multi: Math.max(0, Number(w.multi ?? DEFAULT_CONFIG.weights.multi))
+      };
+      const total = weights.normal + weights.gold + weights.minus + weights.death + weights.multi;
+      if (total <= 0) {
+        return { duration, spawnCount, weights: { ...DEFAULT_CONFIG.weights } };
+      }
+      return { duration, spawnCount, weights };
+    } catch (_) {
+      return { duration: DEFAULT_CONFIG.duration, spawnCount: DEFAULT_CONFIG.spawnCount, weights: { ...DEFAULT_CONFIG.weights } };
+    }
+  }
+
+  function saveAdminConfig(cfg) {
+    safeStorageSet(ADMIN_CONFIG_KEY, JSON.stringify(cfg));
+  }
+
+  function getBestScore() {
+    try {
+      const val = parseInt(safeStorageGet(BEST_KEY) || '0', 10);
+      return Number.isFinite(val) && val >= 0 ? val : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+  function setBestScore(s) {
+    safeStorageSet(BEST_KEY, String(Math.max(0, Math.floor(s))));
+  }
+
+  let adminConfig = loadAdminConfig();
+
+  // DOM References
+  const appEl = document.getElementById('app');
+  const titleScreen = document.getElementById('title-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const resultScreen = document.getElementById('result-screen');
+  const accountBar = document.getElementById('account-bar');
+  const boardEl = document.getElementById('board');
+  const hudScore = document.getElementById('hud-score');
+  const hudTime = document.getElementById('hud-time');
+  const titleBest = document.getElementById('title-best');
+  const resScore = document.getElementById('res-score');
+  const resBest = document.getElementById('res-best');
+  const resHits = document.getElementById('res-hits');
+  const resReason = document.getElementById('result-reason');
+  const newRecordEl = document.getElementById('new-record');
+  const startBtn = document.getElementById('start-btn');
+  const retryBtn = document.getElementById('retry-btn');
+  const backTitleBtn = document.getElementById('back-title-btn');
+  const adminPanelBtn = document.getElementById('admin-panel-btn');
+  const legMultiEl = document.getElementById('leg-multi');
+  const fxCanvas = document.getElementById('fx-canvas');
+  const fxCtx = fxCanvas ? fxCanvas.getContext('2d') : null;
+  const toastEl = document.getElementById('toast');
+
+  const adminModal = document.getElementById('admin-modal');
+  const closeAdminBtn = document.getElementById('close-admin-btn');
+  const adminHighscoreInput = document.getElementById('admin-highscore');
+  const adminDurationInput = document.getElementById('admin-duration');
+  const adminSpawnMinusBtn = document.getElementById('admin-spawn-minus');
+  const adminSpawnPlusBtn = document.getElementById('admin-spawn-plus');
+  const adminSpawnCountEl = document.getElementById('admin-spawn-count');
+  const adminWNormal = document.getElementById('admin-w-normal');
+  const adminWGold = document.getElementById('admin-w-gold');
+  const adminWMinus = document.getElementById('admin-w-minus');
+  const adminWDeath = document.getElementById('admin-w-death');
+  const adminWMulti = document.getElementById('admin-w-multi');
+  const saveAdminBtn = document.getElementById('save-admin-btn');
+  const resetAdminBtn = document.getElementById('reset-admin-btn');
+
+  const googleLoginBtn = document.getElementById('google-login-btn');
+  const userChipBtn = document.getElementById('user-chip-btn');
+  const userChipName = document.getElementById('user-chip-name');
+  const profileNameInput = document.getElementById('profile-name-input');
+  const profileCodeSection = document.getElementById('profile-code-section');
+  const logoutBtn = document.getElementById('logout-btn');
+  const rankingBtn = document.getElementById('ranking-btn');
+  const friendBtn = document.getElementById('friend-btn');
+  const rankingModal = document.getElementById('ranking-modal');
+  const closeRankingBtn = document.getElementById('close-ranking-btn');
+  const tabGlobal = document.getElementById('tab-global');
+  const tabFriendsRank = document.getElementById('tab-friends-rank');
+  const tabFriendsManage = document.getElementById('tab-friends-manage');
+  const panelGlobal = document.getElementById('panel-global');
+  const panelFriendsRank = document.getElementById('panel-friends-rank');
+  const panelFriendsManage = document.getElementById('panel-friends-manage');
+  const profileModal = document.getElementById('profile-modal');
+  const closeProfileBtn = document.getElementById('close-profile-btn');
+
+  // Guarantee all modals start closed and non-blocking
+  [adminModal, profileModal, rankingModal].forEach((m) => {
+    if (m) m.classList.add('hidden');
+  });
+
+  let toastTimer = null;
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 1900);
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[<>&"']/g, '');
+  }
+
+  function loadRankingsCache() {
+    try {
+      const raw = safeStorageGet(RANKINGS_CACHE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveRankingsCache(rows) {
+    try {
+      safeStorageSet(RANKINGS_CACHE_KEY, JSON.stringify(Array.isArray(rows) ? rows : []));
+    } catch (_) {}
+  }
+
+  function buildMergedRankings(remoteRows, currentUser, playerName, friendCode, options = {}) {
+    const localBest = getBestScore();
+    const myUid = currentUser ? currentUser.uid : 'local-player';
+    const myName = currentUser ? (playerName || 'プレイヤー') : (playerName || getLocalUsername());
+    const myCode = currentUser ? (friendCode || String(myUid).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase()) : 'LOCAL';
+    const forceMyScore = (options && typeof options.forceMyScore === 'number' && Number.isFinite(options.forceMyScore))
+      ? Math.max(0, Math.floor(options.forceMyScore))
+      : null;
+
+    const cachedRows = loadRankingsCache();
+    const byUid = new Map();
+
+    for (const r of cachedRows) {
+      const uid = r && r.uid ? String(r.uid) : '';
+      if (!uid) continue;
+      byUid.set(uid, {
+        uid,
+        name: r.name || 'プレイヤー',
+        score: Math.max(0, Number(r.score) || 0),
+        friendCode: r.friendCode || String(uid).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase(),
+        isLocalOnly: !!r.isLocalOnly
+      });
+    }
+
+    for (const r of (remoteRows || [])) {
+      const uid = r && r.uid ? String(r.uid) : '';
+      if (!uid) continue;
+      const prev = byUid.get(uid);
+      const remoteScore = Math.max(0, Number(r.score) || 0);
+      byUid.set(uid, {
+        uid,
+        name: r.name || (prev && prev.name) || 'プレイヤー',
+        score: uid === myUid ? (forceMyScore !== null ? forceMyScore : localBest) : remoteScore,
+        friendCode: r.friendCode || String(uid).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase(),
+        isLocalOnly: false
+      });
+    }
+
+    const existingMe = byUid.get(myUid);
+    const bestScore = forceMyScore !== null ? forceMyScore : Math.max(localBest, existingMe ? existingMe.score : 0);
+    byUid.set(myUid, {
+      uid: myUid,
+      name: myName,
+      score: bestScore,
+      friendCode: myCode,
+      isLocalOnly: !currentUser
+    });
+
+    const merged = Array.from(byUid.values());
+    merged.sort((a, b) => b.score - a.score);
+    saveRankingsCache(merged);
+    return merged;
+  }
+
+  function renderRankListDom(containerId, rows, emptyMessage, myUid) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    if (!rows.length) {
+      el.innerHTML = `<div class="empty-note">${emptyMessage}</div>`;
+      return;
+    }
+    el.innerHTML = rows.map((r, idx) => {
+      const isMe = r.uid === myUid;
+      const safeName = escapeHtml(r.name || 'プレイヤー');
+      const safeCode = r.isLocalOnly ? 'ローカル保存' : `ID: ${escapeHtml(r.friendCode || String(r.uid).slice(0, 8).toUpperCase())}`;
+      return `
+        <div class="rank-item ${isMe ? 'me' : ''}">
+          <div class="rank-pos">${idx + 1}</div>
+          <div class="rank-info">
+            <div class="rank-name">${safeName}${isMe ? ' (あなた)' : ''}</div>
+            <div class="rank-code">${safeCode}</div>
+          </div>
+          <div class="rank-score">${Number(r.score) || 0}点</div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderLocalRankings(overrideScore, options = {}) {
+    if (typeof overrideScore === 'number' && Number.isFinite(overrideScore)) {
+      setBestScore(overrideScore);
+    }
+    const merged = buildMergedRankings([], null, getLocalUsername(), 'LOCAL', options);
+    renderRankListDom('global-rank-list', merged.slice(0, 20), 'まだスコアがありません', 'local-player');
+    renderRankListDom('friend-rank-list', [], 'Googleログインするとフレンド内ランキングが見られます', 'local-player');
+  }
+  window.__moguraBuildMergedRankings = buildMergedRankings;
+  window.__moguraRenderRankListDom = renderRankListDom;
+  window.__moguraSaveRankingsCache = saveRankingsCache;
+
+  // Shared bridge object for optional Firebase module
+  const firebaseBridge = {
+    ready: false,
+    user: null,
+    friendCode: '',
+    login: () => showToast('現在オンライン接続できません（オフラインでも遊べます）'),
+    logout: () => showToast('現在オンライン接続できません'),
+    saveProfileName: () => {
+      const nextName = setLocalUsername(profileNameInput ? profileNameInput.value : '');
+      if (userChipName) userChipName.textContent = nextName;
+      profileModal.classList.add('hidden');
+      renderLocalRankings();
+      showToast('ユーザネームを保存しました');
+    },
+    refreshRankings: () => {
+      renderLocalRankings();
+    },
+    addFriend: () => showToast('現在オンライン接続できません'),
+    submitBestScore: (_score, _options = {}) => {
+      renderLocalRankings();
+    },
+    copyCode: () => {
+      const code = (document.getElementById('profile-friend-code') || {}).textContent || '';
+      if (!code || code === '--------') {
+        showToast('ログインするとコードが表示されます');
+        return;
+      }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('フレンドコードをコピーしました');
+      } catch (_) {
+        showToast('コピーできませんでした');
+      }
+    }
+  };
+  window.__moguraBridge = firebaseBridge;
+  window.__moguraShowToast = showToast;
+  window.__moguraGetBestScore = getBestScore;
+  window.__moguraGetLocalUsername = getLocalUsername;
+
+  function normalizeCode(code) {
+    return String(code || '').replace(/[^a-zA-Z0-9]/g, '').trim().toUpperCase();
+  }
+
+  function normalizeEmail(email) {
+    return String(email || '').trim().toLowerCase();
+  }
+
+  function isAdminAuthorized() {
+    const user = firebaseBridge.user;
+    if (!user) return false;
+    if (ADMIN_ALLOWED_UID && String(user.uid || '') === String(ADMIN_ALLOWED_UID)) return true;
+    const emailMatch = normalizeEmail(user.email) === normalizeEmail(ADMIN_ALLOWED_EMAIL);
+    const derivedCode = normalizeCode(firebaseBridge.friendCode || (user.uid ? user.uid.slice(0, 8) : ''));
+    const codeMatch = derivedCode === normalizeCode(ADMIN_ALLOWED_FRIEND_CODE);
+    return emailMatch || codeMatch;
+  }
+
+  function syncAdminUI() {
+    const onTitle = !titleScreen.classList.contains('hidden');
+    const authorized = isAdminAuthorized();
+    if (accountBar) accountBar.classList.toggle('hidden', !onTitle);
+    adminPanelBtn.classList.toggle('hidden', !(authorized && onTitle));
+    adminPanelBtn.disabled = !authorized;
+    if (!authorized) {
+      adminModal.classList.add('hidden');
+    }
+    titleBest.textContent = String(getBestScore());
+    if (!firebaseBridge.user && userChipName) {
+      userChipName.textContent = getLocalUsername();
+    }
+  }
+  window.__moguraSyncAdminUI = syncAdminUI;
+
+  // Web Audio API SFX (no mute button)
+  let audioCtx = null;
+  function ensureAudio() {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  function playTone(freq, endFreq, duration, type = 'sine', vol = 0.16, delay = 0) {
+    if (!audioCtx) return;
+    try {
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq !== freq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+      }
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    } catch (_) {}
+  }
+
+  const sfx = {
+    hitNormal() {
+      playTone(300, 140, 0.1, 'triangle', 0.22);
+      playTone(580, 760, 0.08, 'sine', 0.14, 0.03);
+    },
+    hitGold() {
+      playTone(587, 587, 0.09, 'sine', 0.18, 0);
+      playTone(880, 880, 0.11, 'sine', 0.18, 0.06);
+      playTone(1174, 1320, 0.18, 'triangle', 0.2, 0.12);
+    },
+    hitMultiClank(hpLeft) {
+      const base = 720 + (5 - Math.min(5, hpLeft)) * 75;
+      playTone(base, base * 0.78, 0.08, 'square', 0.11, 0);
+      playTone(base * 1.45, base * 1.2, 0.06, 'triangle', 0.12, 0.015);
+    },
+    hitMultiBreak() {
+      playTone(523, 659, 0.08, 'triangle', 0.2, 0);
+      playTone(784, 987, 0.1, 'triangle', 0.2, 0.06);
+      playTone(1046, 1568, 0.22, 'sine', 0.22, 0.12);
+    },
+    hitMinus() {
+      playTone(230, 110, 0.24, 'sawtooth', 0.14);
+    },
+    hitDeath() {
+      playTone(190, 65, 0.35, 'sawtooth', 0.22, 0);
+      playTone(140, 50, 0.42, 'square', 0.15, 0.08);
+    },
+    warn() {
+      playTone(420, 500, 0.08, 'square', 0.07);
+    },
+    start() {
+      playTone(440, 440, 0.09, 'triangle', 0.16, 0);
+      playTone(554, 554, 0.09, 'triangle', 0.16, 0.08);
+      playTone(659, 659, 0.16, 'triangle', 0.18, 0.16);
+    },
+    finish() {
+      playTone(523, 523, 0.12, 'triangle', 0.16, 0);
+      playTone(659, 659, 0.12, 'triangle', 0.16, 0.11);
+      playTone(784, 784, 0.24, 'triangle', 0.18, 0.22);
+    }
+  };
+
+  function getMoleSVG(type, hp = 3) {
+    if (type === 'normal') {
+      return `
+        <svg viewBox="0 0 100 100" width="100%" height="100%">
+          <g stroke="#3d2210" stroke-width="4" stroke-linejoin="round">
+            <path d="M18,98 C16,48 26,18 50,18 C74,18 84,48 82,98 Z" fill="#a0683c"/>
+          </g>
+          <ellipse cx="50" cy="58" rx="22" ry="17" fill="#d9b38c"/>
+          <circle cx="36" cy="44" r="5" fill="#231208"/><circle cx="34.5" cy="42.5" r="1.8" fill="#fff"/>
+          <circle cx="64" cy="44" r="5" fill="#231208"/><circle cx="62.5" cy="42.5" r="1.8" fill="#fff"/>
+          <ellipse cx="50" cy="55" rx="8.5" ry="6" fill="#ff7aa2" stroke="#3d2210" stroke-width="2.5"/>
+          <path d="M40,66 Q50,74 60,66" fill="none" stroke="#3d2210" stroke-width="3" stroke-linecap="round"/>
+          <line x1="20" y1="54" x2="31" y2="57" stroke="#3d2210" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="20" y1="62" x2="31" y2="62" stroke="#3d2210" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="80" y1="54" x2="69" y2="57" stroke="#3d2210" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="80" y1="62" x2="69" y2="62" stroke="#3d2210" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`;
+    }
+    if (type === 'gold') {
+      return `
+        <svg viewBox="0 0 100 100" width="100%" height="100%">
+          <g stroke="#7a5200" stroke-width="4" stroke-linejoin="round">
+            <path d="M18,98 C16,48 26,18 50,18 C74,18 84,48 82,98 Z" fill="#ffd93d"/>
+          </g>
+          <path d="M28,36 Q38,24 50,24 Q62,24 72,36 Q60,31 50,31 Q40,31 28,36 Z" fill="#fff3a1"/>
+          <ellipse cx="50" cy="58" rx="22" ry="17" fill="#fff2b2"/>
+          <circle cx="36" cy="44" r="5" fill="#3b2600"/><circle cx="34.5" cy="42.5" r="2" fill="#fff"/>
+          <circle cx="64" cy="44" r="5" fill="#3b2600"/><circle cx="62.5" cy="42.5" r="2" fill="#fff"/>
+          <ellipse cx="50" cy="55" rx="8.5" ry="6" fill="#ff9f1c" stroke="#7a5200" stroke-width="2.5"/>
+          <path d="M40,65 Q50,74 60,65" fill="none" stroke="#7a5200" stroke-width="3" stroke-linecap="round"/>
+          <path d="M16,24 L19,14 L22,24 L32,27 L22,30 L19,40 L16,30 L6,27 Z" fill="#fff9c4" stroke="#c78b00" stroke-width="1.5"/>
+          <path d="M80,18 L82,11 L84,18 L91,20 L84,22 L82,29 L80,22 L73,20 Z" fill="#fff" stroke="#c78b00" stroke-width="1.5"/>
+        </svg>`;
+    }
+    if (type === 'minus') {
+      return `
+        <svg viewBox="0 0 100 100" width="100%" height="100%">
+          <g stroke="#2d1447" stroke-width="4" stroke-linejoin="round">
+            <path d="M18,98 C16,48 26,18 50,18 C74,18 84,48 82,98 Z" fill="#7c4dba"/>
+          </g>
+          <ellipse cx="50" cy="58" rx="22" ry="17" fill="#c7b0e8"/>
+          <path d="M29,39 L42,46 M71,39 L58,46" stroke="#2d1447" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="36" cy="48" r="4.5" fill="#2d1447"/><circle cx="64" cy="48" r="4.5" fill="#2d1447"/>
+          <ellipse cx="50" cy="56" rx="8" ry="5.5" fill="#4f2d7f" stroke="#2d1447" stroke-width="2"/>
+          <path d="M39,70 Q50,62 61,70" fill="none" stroke="#2d1447" stroke-width="3.5" stroke-linecap="round"/>
+          <rect x="64" y="8" width="28" height="22" rx="7" fill="#ff9f1c" stroke="#2d1447" stroke-width="2.5"/>
+          <line x1="71" y1="19" x2="85" y2="19" stroke="#2d1447" stroke-width="4" stroke-linecap="round"/>
+        </svg>`;
+    }
+    if (type === 'multi') {
+      return `
+        <svg viewBox="0 0 100 100" width="100%" height="100%">
+          <g stroke="#3b1d06" stroke-width="4" stroke-linejoin="round">
+            <path d="M18,98 C16,52 26,28 50,28 C74,28 84,52 82,98 Z" fill="#ff7b00"/>
+          </g>
+          <ellipse cx="50" cy="64" rx="22" ry="15" fill="#ffd8a8"/>
+          <circle cx="35" cy="59" r="4.2" fill="#2b1404"/><circle cx="65" cy="59" r="4.2" fill="#2b1404"/>
+          <path d="M29,52 L41,56 M71,52 L59,56" stroke="#3b1d06" stroke-width="3.2" stroke-linecap="round"/>
+          <ellipse cx="50" cy="67" rx="7.5" ry="5" fill="#ff5400" stroke="#3b1d06" stroke-width="2"/>
+          <path d="M41,75 Q50,80 59,75" fill="none" stroke="#3b1d06" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M14,47 C15,16 32,7 50,7 C68,7 85,16 86,47 Z" fill="#5c6b73" stroke="#23292e" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M11,46 Q50,53 89,46 L86,52 Q50,59 14,52 Z" fill="#ff9f1c" stroke="#23292e" stroke-width="3" stroke-linejoin="round"/>
+          <text class="multi-hp-text" x="50" y="42" text-anchor="middle"
+                font-size="34" font-weight="900" fill="#fff59d"
+                stroke="#23292e" stroke-width="5" paint-order="stroke fill">${hp}</text>
+        </svg>`;
+    }
+    return `
+      <svg viewBox="0 0 100 100" width="100%" height="100%">
+        <g stroke="#1a0505" stroke-width="4.5" stroke-linejoin="round">
+          <path d="M17,98 C15,46 25,16 50,16 C75,16 85,46 83,98 Z" fill="#2b1b1e"/>
+        </g>
+        <path d="M26,42 Q50,24 74,42 L74,76 Q50,82 26,76 Z" fill="#b81d24" stroke="#1a0505" stroke-width="3"/>
+        <g stroke="#fff" stroke-width="4.5" stroke-linecap="round">
+          <line x1="32" y1="43" x2="43" y2="54"/><line x1="43" y1="43" x2="32" y2="54"/>
+          <line x1="57" y1="43" x2="68" y2="54"/><line x1="68" y1="43" x2="57" y2="54"/>
+        </g>
+        <rect x="37" y="61" width="26" height="11" rx="4" fill="#fff" stroke="#1a0505" stroke-width="2.5"/>
+        <polygon points="50,2 63,24 37,24" fill="#ff3b3b" stroke="#1a0505" stroke-width="2.5" stroke-linejoin="round"/>
+        <line x1="50" y1="10" x2="50" y2="17" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="50" cy="20.5" r="1.6" fill="#fff"/>
+      </svg>`;
+  }
+
+  function getSoilFrontSVG() {
+    return `
+      <svg viewBox="0 0 120 55" width="100%" height="100%" preserveAspectRatio="none">
+        <path d="M2,34 Q18,22 36,27 Q60,34 84,27 Q102,22 118,34 C118,49 92,54 60,54 C28,54 2,49 2,34 Z"
+              fill="#8b5a2b" stroke="#4a2c13" stroke-width="3.5"/>
+        <path d="M16,33 Q38,41 60,41 Q82,41 104,33" fill="none" stroke="#b07c48" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+        <ellipse cx="26" cy="43" rx="4" ry="2.2" fill="#633e1c"/>
+        <ellipse cx="89" cy="41" rx="4.5" ry="2.5" fill="#633e1c"/>
+        <circle cx="62" cy="47" r="2.2" fill="#523215"/>
+        <g stroke="#2a6f19" stroke-width="2" fill="#69c945" stroke-linejoin="round">
+          <path d="M8,36 Q4,22 13,18 Q13,26 16,34 Z"/>
+          <path d="M16,36 Q19,21 26,23 Q22,30 22,37 Z"/>
+          <path d="M104,36 Q102,22 110,18 Q109,28 111,36 Z"/>
+          <path d="M97,36 Q95,24 102,24 Q101,31 102,36 Z"/>
+        </g>
+      </svg>`;
+  }
+
+  document.getElementById('leg-normal').innerHTML = getMoleSVG('normal');
+  document.getElementById('leg-gold').innerHTML = getMoleSVG('gold');
+  document.getElementById('leg-minus').innerHTML = getMoleSVG('minus');
+  document.getElementById('leg-death').innerHTML = getMoleSVG('death');
+  if (legMultiEl) legMultiEl.innerHTML = getMoleSVG('multi', 5);
+  document.getElementById('title-preview').innerHTML = `
+    <div style="position:relative;width:100%;height:100%;">
+      <div class="hole-back" style="bottom:8%;height:34%;"></div>
+      <div class="mole-mask" style="bottom:18%;height:78%;">
+        <div class="mole" style="transform:translateY(4%);">${getMoleSVG('normal')}</div>
+      </div>
+      <div class="hole-front" style="height:40%;">${getSoilFrontSVG()}</div>
+    </div>`;
+
+  // Ranking / Friend Modal Tabs (synchronous binding)
+  function setRankingTab(tab) {
+    [tabGlobal, tabFriendsRank, tabFriendsManage].forEach((b) => b.classList.remove('active'));
+    [panelGlobal, panelFriendsRank, panelFriendsManage].forEach((p) => p.classList.add('hidden'));
+    if (tab === 'global') {
+      tabGlobal.classList.add('active');
+      panelGlobal.classList.remove('hidden');
+    } else if (tab === 'friends-rank') {
+      tabFriendsRank.classList.add('active');
+      panelFriendsRank.classList.remove('hidden');
+    } else {
+      tabFriendsManage.classList.add('active');
+      panelFriendsManage.classList.remove('hidden');
+    }
+  }
+
+  googleLoginBtn.addEventListener('click', () => firebaseBridge.login());
+  userChipBtn.addEventListener('click', () => {
+    if (profileNameInput) {
+      profileNameInput.value = firebaseBridge.user
+        ? (userChipName ? userChipName.textContent : getLocalUsername())
+        : getLocalUsername();
+    }
+    if (profileCodeSection) {
+      profileCodeSection.classList.toggle('hidden', !firebaseBridge.user);
+    }
+    if (logoutBtn) {
+      logoutBtn.classList.toggle('hidden', !firebaseBridge.user);
+    }
+    profileModal.classList.remove('hidden');
+  });
+  closeProfileBtn.addEventListener('click', () => profileModal.classList.add('hidden'));
+  document.getElementById('copy-profile-code-btn').addEventListener('click', () => firebaseBridge.copyCode());
+  document.getElementById('copy-my-code-btn').addEventListener('click', () => firebaseBridge.copyCode());
+  document.getElementById('save-profile-btn').addEventListener('click', () => firebaseBridge.saveProfileName());
+  logoutBtn.addEventListener('click', () => firebaseBridge.logout());
+
+  rankingBtn.addEventListener('click', () => {
+    setRankingTab('global');
+    rankingModal.classList.remove('hidden');
+    firebaseBridge.refreshRankings();
+  });
+  friendBtn.addEventListener('click', () => {
+    setRankingTab('friends-manage');
+    rankingModal.classList.remove('hidden');
+    firebaseBridge.refreshRankings();
+  });
+  closeRankingBtn.addEventListener('click', () => rankingModal.classList.add('hidden'));
+  tabGlobal.addEventListener('click', () => setRankingTab('global'));
+  tabFriendsRank.addEventListener('click', () => setRankingTab('friends-rank'));
+  tabFriendsManage.addEventListener('click', () => setRankingTab('friends-manage'));
+  document.getElementById('add-friend-btn').addEventListener('click', () => firebaseBridge.addFriend());
+
+  // Admin panel controls (strictly guarded by HEOU823E / takenoko8735@gmail.com)
+  let draftSpawnCount = adminConfig.spawnCount;
+  function setDraftSpawnCount(val) {
+    draftSpawnCount = Math.min(9, Math.max(1, parseInt(val, 10) || 1));
+    if (adminSpawnCountEl) adminSpawnCountEl.textContent = String(draftSpawnCount);
+  }
+
+  function openAdminModal() {
+    if (!isAdminAuthorized()) {
+      adminModal.classList.add('hidden');
+      syncAdminUI();
+      showToast('adminパネルは許可されたアカウントのみ利用できます');
+      return;
+    }
+    adminHighscoreInput.value = String(getBestScore());
+    adminDurationInput.value = String(adminConfig.duration);
+    setDraftSpawnCount(adminConfig.spawnCount);
+    adminWNormal.value = String(adminConfig.weights.normal);
+    adminWGold.value = String(adminConfig.weights.gold);
+    adminWMinus.value = String(adminConfig.weights.minus);
+    adminWDeath.value = String(adminConfig.weights.death);
+    adminWMulti.value = String(adminConfig.weights.multi);
+    adminModal.classList.remove('hidden');
+  }
+
+  adminSpawnMinusBtn.addEventListener('click', () => {
+    if (!isAdminAuthorized()) return;
+    setDraftSpawnCount(draftSpawnCount - 1);
+  });
+  adminSpawnPlusBtn.addEventListener('click', () => {
+    if (!isAdminAuthorized()) return;
+    setDraftSpawnCount(draftSpawnCount + 1);
+  });
+  adminPanelBtn.addEventListener('click', openAdminModal);
+  closeAdminBtn.addEventListener('click', () => adminModal.classList.add('hidden'));
+
+  saveAdminBtn.addEventListener('click', () => {
+    if (!isAdminAuthorized()) {
+      adminModal.classList.add('hidden');
+      syncAdminUI();
+      return;
+    }
+    const nextHigh = Math.max(0, parseInt(adminHighscoreInput.value || '0', 10) || 0);
+    const nextDuration = Math.min(120, Math.max(10, parseInt(adminDurationInput.value || '30', 10) || 30));
+    const nextSpawnCount = Math.min(9, Math.max(1, draftSpawnCount));
+    const nextWeights = {
+      normal: Math.max(0, Number(adminWNormal.value || 0)),
+      gold: Math.max(0, Number(adminWGold.value || 0)),
+      minus: Math.max(0, Number(adminWMinus.value || 0)),
+      death: Math.max(0, Number(adminWDeath.value || 0)),
+      multi: Math.max(0, Number(adminWMulti.value || 0))
+    };
+    const total = nextWeights.normal + nextWeights.gold + nextWeights.minus + nextWeights.death + nextWeights.multi;
+    if (total <= 0) {
+      showToast('出現重みの合計を1以上にしてください');
+      return;
+    }
+    setBestScore(nextHigh);
+    adminConfig = { duration: nextDuration, spawnCount: nextSpawnCount, weights: nextWeights };
+    saveAdminConfig(adminConfig);
+    renderLocalRankings(nextHigh, { forceMyScore: nextHigh });
+    firebaseBridge.submitBestScore(nextHigh, { forceSync: true, forceOverwrite: true });
+    syncAdminUI();
+    adminModal.classList.add('hidden');
+    showToast('admin設定を保存しました');
+  });
+
+  resetAdminBtn.addEventListener('click', () => {
+    if (!isAdminAuthorized()) {
+      adminModal.classList.add('hidden');
+      syncAdminUI();
+      return;
+    }
+    adminConfig = { duration: DEFAULT_CONFIG.duration, spawnCount: DEFAULT_CONFIG.spawnCount, weights: { ...DEFAULT_CONFIG.weights } };
+    saveAdminConfig(adminConfig);
+    adminDurationInput.value = String(adminConfig.duration);
+    setDraftSpawnCount(adminConfig.spawnCount);
+    adminWNormal.value = String(adminConfig.weights.normal);
+    adminWGold.value = String(adminConfig.weights.gold);
+    adminWMinus.value = String(adminConfig.weights.minus);
+    adminWDeath.value = String(adminConfig.weights.death);
+    adminWMulti.value = String(adminConfig.weights.multi);
+    showToast('初期値に戻しました');
+  });
+
+  // 3x3 Board
+  const holes = [];
+  for (let i = 0; i < 9; i++) {
+    const hole = document.createElement('div');
+    hole.className = 'hole';
+    hole.dataset.index = i;
+    hole.innerHTML = `
+      <div class="hole-back"></div>
+      <div class="warn-ring"></div>
+      <div class="mole-mask"><div class="mole"></div></div>
+      <div class="hole-front">${getSoilFrontSVG()}</div>
+    `;
+    const moleEl = hole.querySelector('.mole');
+    hole.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handleWhack(i, e);
+    });
+    boardEl.appendChild(hole);
+    holes.push({
+      el: hole,
+      moleEl,
+      active: false,
+      warning: false,
+      whacked: false,
+      type: null,
+      hp: 1,
+      hideTimer: null,
+      warnTimer: null
+    });
+  }
+
+  let isPlaying = false;
+  let score = 0;
+  let timeLeft = adminConfig.duration;
+  let hitCount = 0;
+  let spawnTimer = null;
+  let countdownTimer = null;
+
+  function resizeCanvas() {
+    if (!fxCanvas) return;
+    const rect = appEl.getBoundingClientRect();
+    fxCanvas.width = Math.max(1, Math.floor(rect.width));
+    fxCanvas.height = Math.max(1, Math.floor(rect.height));
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  const particles = [];
+  function spawnParticles(x, y, color, count = 14) {
+    if (!fxCtx) return;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const speed = 2.2 + Math.random() * 4.5;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 1.5,
+        r: 3 + Math.random() * 4,
+        color,
+        life: 1
+      });
+    }
+  }
+
+  function animateFX() {
+    if (fxCtx) {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.18;
+        p.life -= 0.04;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        fxCtx.globalAlpha = p.life;
+        fxCtx.fillStyle = p.color;
+        fxCtx.beginPath();
+        fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        fxCtx.fill();
+      }
+      fxCtx.globalAlpha = 1;
+    }
+    requestAnimationFrame(animateFX);
+  }
+  requestAnimationFrame(animateFX);
+
+  function showPopup(x, y, text, color) {
+    const el = document.createElement('div');
+    el.className = 'popup';
+    el.textContent = text;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    el.style.color = color;
+    appEl.appendChild(el);
+    setTimeout(() => el.remove(), 660);
+  }
+
+  function triggerShake() {
+    appEl.classList.remove('shake');
+    void appEl.offsetWidth;
+    appEl.classList.add('shake');
+  }
+
+  function clearHole(h) {
+    clearTimeout(h.hideTimer);
+    clearTimeout(h.warnTimer);
+    h.active = false;
+    h.warning = false;
+    h.whacked = false;
+    h.type = null;
+    h.hp = 1;
+    h.el.classList.remove('up', 'warning', 'whacked', 'multi-hit');
+  }
+
+  function pickMoleTypeByWeights() {
+    const w = adminConfig.weights;
+    const entries = [
+      ['normal', Math.max(0, w.normal)],
+      ['gold', Math.max(0, w.gold)],
+      ['minus', Math.max(0, w.minus)],
+      ['death', Math.max(0, w.death)],
+      ['multi', Math.max(0, w.multi)]
+    ];
+    const total = entries.reduce((acc, [, val]) => acc + val, 0);
+    if (total <= 0) return 'normal';
+    let roll = Math.random() * total;
+    for (const [type, val] of entries) {
+      roll -= val;
+      if (roll <= 0) return type;
+    }
+    return 'normal';
+  }
+
+  function goToTitle() {
+    ensureAudio();
+    isPlaying = false;
+    clearTimeout(spawnTimer);
+    clearInterval(countdownTimer);
+    holes.forEach(clearHole);
+    gameScreen.classList.add('hidden');
+    resultScreen.classList.add('hidden');
+    titleScreen.classList.remove('hidden');
+    syncAdminUI();
+  }
+
+  function startGame() {
+    ensureAudio();
+    sfx.start();
+
+    isPlaying = true;
+    score = 0;
+    timeLeft = adminConfig.duration;
+    hitCount = 0;
+    hudScore.textContent = '0';
+    hudTime.textContent = String(timeLeft);
+    hudTime.classList.remove('urgent');
+
+    holes.forEach(clearHole);
+    titleScreen.classList.add('hidden');
+    resultScreen.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+    syncAdminUI();
+    resizeCanvas();
+
+    clearInterval(countdownTimer);
+    countdownTimer = setInterval(() => {
+      if (!isPlaying) return;
+      timeLeft -= 1;
+      hudTime.textContent = String(Math.max(0, timeLeft));
+      if (timeLeft <= 5 && timeLeft > 0) {
+        hudTime.classList.add('urgent');
+      }
+      if (timeLeft <= 0) {
+        endGame('timeup');
+      }
+    }, 1000);
+
+    scheduleNextSpawn();
+  }
+
+  function scheduleNextSpawn() {
+    if (!isPlaying) return;
+    const progress = (adminConfig.duration - timeLeft) / Math.max(1, adminConfig.duration);
+    const minInterval = Math.max(300, 680 - progress * 340);
+    const maxInterval = Math.max(480, 1020 - progress * 480);
+    const delay = minInterval + Math.random() * (maxInterval - minInterval);
+
+    clearTimeout(spawnTimer);
+    spawnTimer = setTimeout(() => {
+      if (!isPlaying) return;
+      const desired = Math.min(9, Math.max(1, parseInt(adminConfig.spawnCount, 10) || 1));
+      const freeCount = holes.filter(h => !h.active && !h.warning).length;
+      const batch = Math.min(desired, freeCount);
+      for (let i = 0; i < batch; i++) {
+        spawnMole(progress);
+      }
+      scheduleNextSpawn();
+    }, delay);
+  }
+
+  function spawnMole(progress) {
+    const free = holes.filter(h => !h.active && !h.warning);
+    if (free.length === 0) return;
+    const h = free[Math.floor(Math.random() * free.length)];
+
+    const type = pickMoleTypeByWeights();
+    const baseStay = Math.max(520, 1180 - progress * 540);
+    let stayTime = baseStay;
+    if (type === 'gold') {
+      stayTime = Math.max(460, baseStay * 0.72);
+    } else if (type === 'multi') {
+      stayTime = Math.max(2200, baseStay * 2.5);
+    }
+
+    const hp = type === 'multi' ? (3 + Math.floor(Math.random() * 3)) : 1;
+
+    const showNow = () => {
+      if (!isPlaying) return;
+      h.warning = false;
+      h.active = true;
+      h.whacked = false;
+      h.type = type;
+      h.hp = hp;
+      h.moleEl.innerHTML = getMoleSVG(type, hp);
+      h.el.classList.remove('warning', 'multi-hit');
+      h.el.classList.add('up');
+
+      h.hideTimer = setTimeout(() => {
+        if (h.active && !h.whacked) clearHole(h);
+      }, stayTime);
+    };
+
+    if (type === 'death') {
+      h.warning = true;
+      h.el.classList.add('warning');
+      sfx.warn();
+      h.warnTimer = setTimeout(showNow, 360);
+    } else {
+      showNow();
+    }
+  }
+
+  function handleWhack(index, e) {
+    if (!isPlaying) return;
+    ensureAudio();
+    const h = holes[index];
+    if (!h.active || h.whacked) return;
+
+    const appRect = appEl.getBoundingClientRect();
+    const x = (e && e.clientX ? e.clientX : (appRect.left + appRect.width / 2)) - appRect.left;
+    const y = (e && e.clientY ? e.clientY : (appRect.top + appRect.height * 0.55)) - appRect.top;
+
+    if (h.type === 'multi') {
+      h.hp -= 1;
+      hitCount += 1;
+
+      if (h.hp > 0) {
+        const numText = h.moleEl.querySelector('.multi-hp-text');
+        if (numText) numText.textContent = String(h.hp);
+        h.el.classList.remove('multi-hit');
+        void h.el.offsetWidth;
+        h.el.classList.add('multi-hit');
+
+        sfx.hitMultiClank(h.hp);
+        spawnParticles(x, y, '#ffd166', 7);
+        spawnParticles(x, y, '#ffffff', 4);
+        showPopup(x, y - 16, `あと${h.hp}!`, '#ff7b00');
+        triggerShake();
+        return;
+      }
+
+      h.whacked = true;
+      h.el.classList.add('whacked');
+      clearTimeout(h.hideTimer);
+      score += 100;
+      sfx.hitMultiBreak();
+      spawnParticles(x, y, '#ff9f1c', 18);
+      spawnParticles(x, y, '#ffe566', 16);
+      spawnParticles(x, y, '#ffffff', 10);
+      showPopup(x, y - 20, '+100!!', '#d94e00');
+      triggerShake();
+      hudScore.textContent = String(score);
+      setTimeout(() => clearHole(h), 130);
+      return;
+    }
+
+    h.whacked = true;
+    h.el.classList.add('whacked');
+    clearTimeout(h.hideTimer);
+
+    if (h.type === 'normal') {
+      score += 10;
+      hitCount += 1;
+      sfx.hitNormal();
+      spawnParticles(x, y, '#ffd93d', 12);
+      showPopup(x, y - 16, '+10', '#2b8a1d');
+      triggerShake();
+    } else if (h.type === 'gold') {
+      score += 50;
+      hitCount += 1;
+      sfx.hitGold();
+      spawnParticles(x, y, '#ffe566', 22);
+      spawnParticles(x, y, '#ffffff', 10);
+      showPopup(x, y - 18, '+50!!', '#d48800');
+      triggerShake();
+    } else if (h.type === 'minus') {
+      score = Math.max(0, score - 20);
+      hitCount += 1;
+      sfx.hitMinus();
+      spawnParticles(x, y, '#9b5de5', 14);
+      showPopup(x, y - 16, '-20', '#7a3db8');
+      triggerShake();
+    } else if (h.type === 'death') {
+      sfx.hitDeath();
+      spawnParticles(x, y, '#ff3b3b', 26);
+      showPopup(x, y - 20, 'ドカン！', '#d62828');
+      triggerShake();
+      endGame('death');
+      return;
+    }
+
+    hudScore.textContent = String(score);
+    setTimeout(() => clearHole(h), 120);
+  }
+
+  function endGame(reason) {
+    isPlaying = false;
+    clearTimeout(spawnTimer);
+    clearInterval(countdownTimer);
+    holes.forEach(clearHole);
+
+    const prevBest = getBestScore();
+    const isNew = score > prevBest;
+    const best = isNew ? score : prevBest;
+    if (isNew) {
+      setBestScore(score);
+    }
+    firebaseBridge.submitBestScore(best);
+
+    if (reason === 'death') {
+      resReason.textContent = 'デスモグラを叩いた！';
+      resReason.classList.add('death');
+    } else {
+      sfx.finish();
+      resReason.textContent = 'タイムアップ！';
+      resReason.classList.remove('death');
+    }
+
+    resScore.textContent = String(score);
+    resBest.textContent = String(best);
+    resHits.textContent = String(hitCount);
+    titleBest.textContent = String(best);
+    newRecordEl.classList.toggle('hidden', !isNew);
+
+    setTimeout(() => {
+      gameScreen.classList.add('hidden');
+      resultScreen.classList.remove('hidden');
+      syncAdminUI();
+    }, reason === 'death' ? 260 : 80);
+  }
+
+  startBtn.addEventListener('click', startGame);
+  retryBtn.addEventListener('click', startGame);
+  backTitleBtn.addEventListener('click', goToTitle);
+
+  // Backdrop dismiss for all modals so taps never stay trapped
+  [adminModal, profileModal, rankingModal].forEach((modal) => {
+    if (!modal) return;
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.classList.add('hidden');
+      }
+    });
+  });
+
+  syncAdminUI();
+})();
+</script>
+
+<!-- 2) Isolated Async Firebase v10 Loader (dynamic import inside try/catch) -->
+<script>
+(async () => {
+  const firebaseConfig = {
+    apiKey: "AIzaSyBtUcra5feEED6M_fT348AzshLpzv71FdU",
+    authDomain: "mogura-takenoko8735.firebaseapp.com",
+    projectId: "mogura-takenoko8735",
+    storageBucket: "mogura-takenoko8735.firebasestorage.app",
+    messagingSenderId: "347153310020",
+    appId: "1:347153310020:web:e3d44f6ea3b83f5feb3711",
+    measurementId: "G-8PRX3224W2"
+  };
+
+  const bridge = window.__moguraBridge;
+  if (!bridge) return;
+
+  function makeFriendCode(uid) {
+    return String(uid || "").replace(/[^a-zA-Z0-9]/g, "").slice(0, 8).toUpperCase();
+  }
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/[<>&"']/g, "");
+  }
+
+  function notify(msg) {
+    if (typeof window.__moguraShowToast === "function") window.__moguraShowToast(msg);
+  }
+
+  try {
+    const [appMod, authMod, fsMod] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js"),
+      import("https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js")
+    ]);
+
+    const app = appMod.initializeApp(firebaseConfig);
+    const auth = authMod.getAuth(app);
+    const db = fsMod.getFirestore(app);
+
+    const state = {
+      user: null,
+      playerName: typeof window.__moguraGetLocalUsername === "function" ? window.__moguraGetLocalUsername() : "ゲスト",
+      friendCode: "",
+      friends: [],
+      rankings: []
+    };
+
+    function syncAccountUI() {
+      const loginBtn = document.getElementById("google-login-btn");
+      const chipBtn = document.getElementById("user-chip-btn");
+      const chipName = document.getElementById("user-chip-name");
+      const profileName = document.getElementById("profile-name-input");
+      const profileCode = document.getElementById("profile-friend-code");
+      const profileCodeSection = document.getElementById("profile-code-section");
+      const logoutBtn = document.getElementById("logout-btn");
+      const myCode = document.getElementById("my-friend-code");
+      const friendPrompt = document.getElementById("friend-login-prompt");
+      const friendBody = document.getElementById("friend-manage-body");
+
+      bridge.user = state.user;
+      bridge.friendCode = state.friendCode;
+
+      if (state.user) {
+        if (loginBtn) loginBtn.classList.add("hidden");
+        if (chipBtn) chipBtn.classList.remove("hidden");
+        if (chipName) chipName.textContent = state.playerName || "プレイヤー";
+        if (profileName) profileName.value = state.playerName || "";
+        if (profileCode) profileCode.textContent = state.friendCode;
+        if (profileCodeSection) profileCodeSection.classList.remove("hidden");
+        if (logoutBtn) logoutBtn.classList.remove("hidden");
+        if (myCode) myCode.textContent = state.friendCode;
+        if (friendPrompt) friendPrompt.classList.add("hidden");
+        if (friendBody) friendBody.classList.remove("hidden");
+      } else {
+        if (loginBtn) loginBtn.classList.remove("hidden");
+        if (chipBtn) chipBtn.classList.remove("hidden");
+        if (chipName) chipName.textContent = state.playerName || "ゲスト";
+        if (profileName) profileName.value = state.playerName || "ゲスト";
+        if (profileCode) profileCode.textContent = "--------";
+        if (profileCodeSection) profileCodeSection.classList.add("hidden");
+        if (logoutBtn) logoutBtn.classList.add("hidden");
+        if (myCode) myCode.textContent = "--------";
+        if (friendPrompt) friendPrompt.classList.remove("hidden");
+        if (friendBody) friendBody.classList.add("hidden");
+      }
+
+      if (typeof window.__moguraSyncAdminUI === "function") {
+        window.__moguraSyncAdminUI();
+      }
+    }
+
+    async function loadFriends() {
+      if (!state.user) {
+        state.friends = [];
+        return;
+      }
+      try {
+        const snap = await fsMod.getDocs(fsMod.collection(db, "users", state.user.uid, "friends"));
+        state.friends = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+      } catch (_) {
+        state.friends = [];
+      }
+    }
+
+    async function loadRankings() {
+      try {
+        const snap = await fsMod.getDocs(fsMod.collection(db, "rankings"));
+        const rows = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+        state.rankings = rows;
+        return rows;
+      } catch (_) {
+        return state.rankings;
+      }
+    }
+
+    function renderFriendManageList() {
+      const el = document.getElementById("friend-list");
+      if (!el) return;
+      if (!state.friends.length) {
+        el.innerHTML = `<div class="empty-note">まだフレンドがいません</div>`;
+        return;
+      }
+      el.innerHTML = state.friends.map((f) => {
+        const safeName = escapeHtml(f.name || "プレイヤー");
+        const safeCode = escapeHtml(f.friendCode || makeFriendCode(f.uid));
+        return `
+          <div class="rank-item">
+            <div class="rank-info">
+              <div class="rank-name">${safeName}</div>
+              <div class="rank-code">コード: ${safeCode}</div>
+            </div>
+            <button class="btn-danger-sm" type="button" data-remove-uid="${escapeHtml(f.uid)}">削除</button>
+          </div>`;
+      }).join("");
+      el.querySelectorAll("[data-remove-uid]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const uid = btn.getAttribute("data-remove-uid");
+          if (!state.user || !uid) return;
+          try {
+            await fsMod.deleteDoc(fsMod.doc(db, "users", state.user.uid, "friends", uid));
+            state.friends = state.friends.filter((x) => x.uid !== uid);
+            renderFriendManageList();
+            notify("フレンドを削除しました");
+          } catch (_) {
+            notify("削除に失敗しました");
+          }
+        });
+      });
+    }
+
+    async function ensureUserProfile(user) {
+      const code = makeFriendCode(user.uid);
+      state.friendCode = code;
+      const localName = typeof window.__moguraGetLocalUsername === "function" ? window.__moguraGetLocalUsername() : "ゲスト";
+      const fallbackName = (localName !== "ゲスト" ? localName : (user.displayName || "プレイヤー")).slice(0, 16);
+      const localBest = typeof window.__moguraGetBestScore === "function" ? window.__moguraGetBestScore() : 0;
+
+      try {
+        const rankRef = fsMod.doc(db, "rankings", user.uid);
+        const snap = await fsMod.getDoc(rankRef);
+        if (snap.exists()) {
+          const remoteScore = Number(snap.data()?.score) || 0;
+          state.playerName = (snap.data()?.name || fallbackName).slice(0, 16);
+          if (localBest > remoteScore) {
+            await fsMod.setDoc(rankRef, {
+              uid: user.uid,
+              name: state.playerName,
+              score: localBest,
+              friendCode: code,
+              updatedAt: fsMod.serverTimestamp()
+            }, { merge: true });
+          }
+        } else {
+          state.playerName = fallbackName;
+          await fsMod.setDoc(rankRef, {
+            uid: user.uid,
+            name: state.playerName,
+            score: localBest,
+            friendCode: code,
+            updatedAt: fsMod.serverTimestamp()
+          }, { merge: true });
+        }
+        await loadFriends();
+      } catch (_) {
+        state.playerName = fallbackName;
+      }
+      syncAccountUI();
+    }
+
+    bridge.ready = true;
+    bridge.login = async () => {
+      try {
+        const provider = new authMod.GoogleAuthProvider();
+        await authMod.signInWithPopup(auth, provider);
+        notify("ログインしました");
+      } catch (_) {
+        notify("ログインできませんでした（オフラインでも遊べます）");
+      }
+    };
+
+    bridge.logout = async () => {
+      try {
+        await authMod.signOut(auth);
+        document.getElementById("profile-modal").classList.add("hidden");
+        notify("サインアウトしました");
+      } catch (_) {
+        notify("サインアウトに失敗しました");
+      }
+    };
+
+    bridge.saveProfileName = async () => {
+      const rawName = String(document.getElementById("profile-name-input").value || "").trim().slice(0, 16);
+      const nextName = rawName || (state.user ? "プレイヤー" : "ゲスト");
+      state.playerName = nextName;
+      try { window.localStorage.setItem("mogura_tataki_username_v1", nextName); } catch (_) {}
+      syncAccountUI();
+
+      if (state.user) {
+        const localBest = typeof window.__moguraGetBestScore === "function" ? window.__moguraGetBestScore() : 0;
+        try {
+          const code = state.friendCode || makeFriendCode(state.user.uid);
+          await fsMod.setDoc(fsMod.doc(db, "rankings", state.user.uid), {
+            uid: state.user.uid,
+            name: nextName,
+            score: localBest,
+            friendCode: code,
+            updatedAt: fsMod.serverTimestamp()
+          }, { merge: true });
+        } catch (_) {}
+      }
+
+      document.getElementById("profile-modal").classList.add("hidden");
+      if (typeof window.__moguraBuildMergedRankings === "function" && typeof window.__moguraRenderRankListDom === "function") {
+        const merged = window.__moguraBuildMergedRankings(state.rankings, state.user, state.playerName, state.friendCode);
+        const myUid = state.user ? state.user.uid : "local-player";
+        window.__moguraRenderRankListDom("global-rank-list", merged.slice(0, 20), "まだスコアがありません", myUid);
+      }
+      notify("ユーザネームを保存しました");
+    };
+
+    bridge.submitBestScore = async (score, options = {}) => {
+      const cleanScore = Math.max(0, Math.floor(Number(score) || 0));
+      const forceSync = !!(options && options.forceSync);
+      const forceOverwrite = !!(options && options.forceOverwrite);
+      const currentBest = typeof window.__moguraGetBestScore === "function" ? window.__moguraGetBestScore() : cleanScore;
+      const effectiveScore = (forceSync || forceOverwrite) ? cleanScore : Math.max(cleanScore, currentBest);
+
+      const mergedImmediate = typeof window.__moguraBuildMergedRankings === "function"
+        ? window.__moguraBuildMergedRankings(
+            state.rankings,
+            state.user,
+            state.playerName,
+            state.friendCode,
+            forceOverwrite ? { forceMyScore: effectiveScore } : {}
+          )
+        : [];
+      const myUid = state.user ? state.user.uid : "local-player";
+      const meEntry = mergedImmediate.find((r) => r.uid === myUid);
+      if (meEntry && (forceSync || forceOverwrite)) {
+        meEntry.score = effectiveScore;
+        mergedImmediate.sort((a, b) => b.score - a.score);
+        if (typeof window.__moguraSaveRankingsCache === "function") {
+          window.__moguraSaveRankingsCache(mergedImmediate);
+        }
+      }
+      if (typeof window.__moguraRenderRankListDom === "function") {
+        window.__moguraRenderRankListDom("global-rank-list", mergedImmediate.slice(0, 20), "まだスコアがありません", myUid);
+        if (state.user) {
+          const friendSet = new Set([state.user.uid, ...state.friends.map((f) => f.uid)]);
+          window.__moguraRenderRankListDom("friend-rank-list", mergedImmediate.filter((r) => friendSet.has(r.uid)), "フレンドのスコアがありません", myUid);
+        }
+      }
+
+      if (!state.user) return;
+      try {
+        const ref = fsMod.doc(db, "rankings", state.user.uid);
+        const snap = await fsMod.getDoc(ref);
+        const prev = snap.exists() ? (Number(snap.data()?.score) || 0) : -1;
+        if (forceOverwrite || forceSync || effectiveScore > prev) {
+          const code = state.friendCode || makeFriendCode(state.user.uid);
+          await fsMod.setDoc(ref, {
+            uid: state.user.uid,
+            name: state.playerName || "プレイヤー",
+            score: effectiveScore,
+            friendCode: code,
+            updatedAt: fsMod.serverTimestamp()
+          }, { merge: true });
+          state.rankings = mergedImmediate;
+        }
+      } catch (_) {}
+    };
+
+    bridge.refreshRankings = async () => {
+      const rawRows = await loadRankings();
+      const mergedRows = typeof window.__moguraBuildMergedRankings === "function"
+        ? window.__moguraBuildMergedRankings(rawRows, state.user, state.playerName, state.friendCode)
+        : rawRows;
+      state.rankings = mergedRows;
+      const myUid = state.user ? state.user.uid : "local-player";
+      if (typeof window.__moguraRenderRankListDom === "function") {
+        window.__moguraRenderRankListDom("global-rank-list", mergedRows.slice(0, 20), "まだスコアがありません", myUid);
+        if (!state.user) {
+          window.__moguraRenderRankListDom("friend-rank-list", [], "Googleログインするとフレンド内ランキングが見られます", myUid);
+        } else {
+          await loadFriends();
+          const friendSet = new Set([state.user.uid, ...state.friends.map((f) => f.uid)]);
+          const fRows = mergedRows.filter((r) => friendSet.has(r.uid));
+          window.__moguraRenderRankListDom("friend-rank-list", fRows, "フレンドのスコアがありません", myUid);
+          renderFriendManageList();
+        }
+      }
+    };
+
+    bridge.addFriend = async () => {
+      if (!state.user) {
+        notify("先にGoogleログインしてください");
+        return;
+      }
+      const inputEl = document.getElementById("add-friend-input");
+      const targetCode = String(inputEl.value || "").trim().toUpperCase();
+      if (!targetCode) {
+        notify("フレンドコードを入力してください");
+        return;
+      }
+      if (targetCode === state.friendCode) {
+        notify("自分のコードは追加できません");
+        return;
+      }
+      try {
+        const rows = await loadRankings();
+        const target = rows.find((r) => String(r.friendCode || makeFriendCode(r.uid)).toUpperCase() === targetCode);
+        if (!target) {
+          notify("該当するプレイヤーが見つかりません");
+          return;
+        }
+        await fsMod.setDoc(fsMod.doc(db, "users", state.user.uid, "friends", target.uid), {
+          uid: target.uid,
+          friendCode: String(target.friendCode || makeFriendCode(target.uid)).toUpperCase(),
+          name: target.name || "プレイヤー",
+          addedAt: fsMod.serverTimestamp()
+        });
+        inputEl.value = "";
+        await bridge.refreshRankings();
+        notify("フレンドを追加しました！");
+      } catch (_) {
+        notify("追加に失敗しました");
+      }
+    };
+
+    authMod.onAuthStateChanged(auth, async (user) => {
+      state.user = user || null;
+      if (user) {
+        await ensureUserProfile(user);
+      } else {
+        state.playerName = typeof window.__moguraGetLocalUsername === "function" ? window.__moguraGetLocalUsername() : "ゲスト";
+        state.friendCode = "";
+        state.friends = [];
+        syncAccountUI();
+      }
+    });
+  } catch (_) {
+    // Firebase CDN blocked or offline: game continues running cleanly on localStorage
+  }
+})();
+</script>
+</body>
+</html>
